@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1320" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Whistler Blackcomb · 压雪雪道地图</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="view-map">
+  <div class="app-shell">
+    <!-- Top Telemetry Bar -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">WB</div>
+          <div>
+            <h1 class="brand-title">WHISTLER GROOMING</h1>
+            <p id="syncMeta" class="brand-meta">正在同步雪场数据...</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="favToggleBtn" class="icon-btn" type="button" aria-pressed="false" title="仅看收藏雪道">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span id="favCount" class="fav-count">0</span>
+          </button>
+          <button id="refreshBtn" class="icon-btn" type="button" title="刷新最新数据" aria-label="刷新最新数据">
+            <svg class="refresh-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mountain Segmented Control -->
+      <div class="segmented" role="tablist" aria-label="选择山峰">
+        <button class="seg-btn is-active" data-mountain="all" role="tab" aria-selected="true">
+          <span>全部</span>
+          <span id="count-all" class="seg-count">--</span>
+        </button>
+        <button class="seg-btn" data-mountain="whistler" role="tab" aria-selected="false">
+          <span>Whistler</span>
+          <span id="count-whistler" class="seg-count">--</span>
+        </button>
+        <button class="seg-btn" data-mountain="blackcomb" role="tab" aria-selected="false">
+          <span>Blackcomb</span>
+          <span id="count-blackcomb" class="seg-count">--</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter & Search Controls -->
+    <section class="controls" aria-label="筛选与搜索">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索雪道名或缆车区域 (如 Harmony, Ego Bowl)..." autocomplete="off" />
+        <button id="clearSearchBtn" class="clear-search" type="button" hidden aria-label="清除搜索">&times;</button>
+      </div>
+
+      <div class="pill-strip" role="group" aria-label="压雪雪道筛选">
+        <button class="pill is-active" data-status="groomed" type="button">全部压雪</button>
+        <button class="pill pill-amber" data-status="new" type="button">今日新增</button>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <button class="pill is-active" data-diff="all" type="button">全难度</button>
+        <button class="pill" data-diff="green" type="button">
+          <span class="glyph glyph-green" aria-hidden="true"></span>绿道
+        </button>
+        <button class="pill" data-diff="blue" type="button">
+          <span class="glyph glyph-blue" aria-hidden="true"></span>蓝道
+        </button>
+        <button class="pill" data-diff="black" type="button">
+          <span class="glyph glyph-black" aria-hidden="true"></span>黑道
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive Map View -->
+    <section id="mapView" class="map-view" aria-label="雪道地图">
+      <div id="trailMap" class="trail-map"></div>
+
+      <!-- Floating Map Controls -->
+      <div class="map-overlay-top">
+        <div class="map-legend">
+          <span class="legend-item"><i class="leg-dot leg-groom"></i>压雪区</span>
+          <span class="legend-item"><i class="leg-dot leg-open"></i>缆车开</span>
+          <span class="legend-item"><i class="leg-dot leg-hold"></i>待开</span>
+          <span class="legend-item"><i class="leg-dot leg-closed"></i>关</span>
+        </div>
+        <div class="map-chip-group">
+          <button id="toggleLiftsBtn" class="map-chip-btn is-active" type="button" aria-pressed="true">
+            缆车
+          </button>
+          <button id="fitMapBtn" class="map-chip-btn" type="button" title="重置视角">
+            全景
+          </button>
+        </div>
+      </div>
+
+      <!-- Run Detail Bottom Sheet (hidden until a trail is tapped) -->
+      <div id="mapSheet" class="map-sheet" hidden>
+        <div class="map-sheet-head">
+          <div class="map-sheet-title-wrap">
+            <span id="sheetGlyph" class="run-glyph-box"></span>
+            <div>
+              <h3 id="sheetName" class="sheet-name"></h3>
+              <p id="sheetZone" class="sheet-zone"></p>
+            </div>
+          </div>
+          <button id="closeSheetBtn" class="sheet-close" type="button" aria-label="关闭详情">&times;</button>
+        </div>
+        <div id="sheetBadges" class="sheet-badges"></div>
+        <div id="sheetRunsList" class="sheet-runs-list"></div>
+      </div>
+    </section>
+
+    <!-- List View -->
+    <main id="mainContent" class="main-content" hidden>
+      <div class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>正在加载 Whistler Blackcomb 压雪报告...</p>
+      </div>
+    </main>
+
+    <!-- Bottom View Switcher & Summary Bar -->
+    <footer class="bottom-bar">
+      <div id="summaryText" class="summary-text">加载中...</div>
+      <div class="view-switch" role="tablist" aria-label="切换视图">
+        <button id="viewMapBtn" class="view-btn is-active" type="button" role="tab" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
+          <span>地图</span>
+        </button>
+        <button id="viewListBtn" class="view-btn" type="button" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>列表</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>

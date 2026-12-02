@@ -1,0 +1,9 @@
+{
+  "name": "whistler-grooming",
+  "version": "1.0.0",
+  "description": "Mobile-first Whistler Blackcomb groomed runs viewer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
