@@ -7,9 +7,9 @@ const UPSTREAM_URL = 'https://whistlerpeak.com/grooming/block-grooming-grid.php'
 const LIFTS_URL = 'https://whistlerpeak.com/livelifts/block-live-lifts.php';
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const LIFTS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const PUBLIC_DIR = path.join(__dirname, 'public');
-const FALLBACK_PATH = path.join(__dirname, 'data', 'fallback.json');
-const TRAILS_PATH = path.join(__dirname, 'data', 'trails.geojson');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const FALLBACK_PATH = path.join(__dirname, '..', 'data', 'fallback.json');
+const TRAILS_PATH = path.join(__dirname, '..', 'data', 'trails.geojson');
 
 let liftsCache = {
   data: null,
